@@ -1,0 +1,149 @@
+# OCUDU gNB with one VVDN MPRU cell. Tokens in percent signs are filled in
+# on the CU/DU node by bin/deploy-ocudu.sh: per-network values (GNB_ID,
+# PCI, PRACH_ROOT_SEQ, AMF_ADDR, GNB_ADDR) come from profile.py, fronthaul
+# and radio values from the experiment manifest (see bin/deploy-lib.sh).
+
+gnb_id: %GNB_ID%
+gnb_id_bit_length: 32
+
+cu_cp:
+  amf:
+    addr: %AMF_ADDR%
+    bind_addr: %GNB_ADDR%
+    supported_tracking_areas:
+      - tac: 1
+        plmn_list:
+          - plmn: "99999"
+            tai_slice_support_list:
+              - sst: 1
+                sd: 1
+
+  inactivity_timer: 7200
+
+cells:
+  -
+    pci: %PCI%
+    prach:
+      prach_root_sequence_index: %PRACH_ROOT_SEQ%
+
+ru_ofh:
+  t1a_max_cp_dl: 470
+  t1a_min_cp_dl: 285
+  t1a_max_cp_ul: 336
+  t1a_min_cp_ul: 285
+  t1a_max_up: 345
+  t1a_min_up: 294
+  ta4_max: 180
+  ta4_min: 50
+
+  is_prach_cp_enabled: true
+  compr_method_ul: bfp
+  compr_bitwidth_ul: 9
+  compr_method_dl: bfp
+  compr_bitwidth_dl: 9
+  compr_method_prach: bfp
+  compr_bitwidth_prach: 9
+  enable_ul_static_compr_hdr: %OFH_STATIC_COMP%
+  enable_dl_static_compr_hdr: %OFH_STATIC_COMP%
+  ru_reference_level_dBFS: -8
+  subcarrier_rms_backoff_dB: 0
+  cells:
+    - network_interface: %DU_PCIDEV1%
+      ru_mac_addr: %RU_MAC1%
+      du_mac_addr: %DU_MAC1%
+      vlan_tag_cp: %VLAN1%
+      vlan_tag_up: %VLAN1%
+      prach_port_id: [%PRACH_PORT_IDS%]
+      dl_port_id: [%DL_PORT_IDS%]
+      ul_port_id: [%UL_PORT_IDS%]
+
+cell_cfg:
+  dl_arfcn: %ARFCN%
+  band: %BAND%
+  channel_bandwidth_MHz: %BANDWIDTH%
+  common_scs: 30
+  plmn: "99999"
+  tac: 1
+  nof_antennas_dl: %NOF_ANTENNAS_DL%
+  nof_antennas_ul: %NOF_ANTENNAS_UL%
+  prach:
+    prach_config_index: 159
+    prach_root_sequence_index: 0
+    zero_correlation_zone: 0
+    prach_frequency_start: 0
+  # pucch:
+  #   sr_period_ms: 20
+  csi:
+    csi_rs_period: 20
+  pdsch:
+    mcs_table: qam256
+    olla_target_bler: 0.1
+  pusch:
+    mcs_table: qam256
+    max_rank: 2
+    p0_nominal_with_grant: -90
+    olla_target_bler: 0.1
+  tdd_ul_dl_cfg:
+    dl_ul_tx_period: 10
+    nof_dl_slots: 7
+    nof_dl_symbols: 10
+    nof_ul_symbols: 2
+    nof_ul_slots: 2
+  # SRS gives the scheduler TPMI/rank info; without it PUSCH stays at 1 layer.
+  srs:
+    type_enabled: periodic
+    period_ms: 5
+    max_nof_sym_per_slot: 2
+    nof_sym_per_resource: 1
+
+hal:
+   eal_args: "--lcores (0-3)@(4-7)"
+
+expert_execution:
+  affinities:
+    main_pool_cpus: 8,9,10,11,12,13,14,15
+
+log:
+  filename: /tmp/gnb.log
+  all_level: warning
+  rrc_level: info
+  cu_level: info
+  du_level: info
+  # phy_level: info
+  # mac_level: info
+  # ofh_level: info
+  # fapi_level: info
+
+pcap:
+  mac_enable: false
+  mac_filename: /tmp/gnb_mac.pcap
+  ngap_enable: false
+  ngap_filename: /tmp/gnb_ngap.pcap
+
+metrics:
+  autostart_stdout_metrics: true
+  enable_json: true
+  enable_log: false
+  layers:
+    enable_app_usage: false
+    enable_ngap: true
+    enable_e1ap: true
+    enable_pdcp: true
+    enable_rrc: true
+    skip_cu_up_executor: true
+    enable_sched: true
+    enable_rlc: true
+    enable_mac: true
+    enable_executor: false
+    enable_du_low: true
+    enable_ru: true
+  periodicity:
+    app_usage_report_period: 500
+    cu_cp_report_period: 500
+    cu_up_report_period: 500
+    du_report_period: 500
+
+remote_control:
+  enabled: true
+  bind_addr: 0.0.0.0
+  port: 8001

@@ -1,0 +1,62 @@
+#!/bin/bash
+#
+# Set the RF matrix attenuation between one of the RUs and the UEs.
+# Adapted from update-attens-vpru in the ho-develop profile (vvdn-wrapper);
+# the path lists are the ones it has for the two VVDN b48 RUs.
+
+ATTEN_SCRIPT=${ATTEN_SCRIPT:-/local/repository/bin/atten}
+RU=$1
+ATTEN=$2
+# legit: vmpru-b48-1, fbs: vmpru-b48-2
+LEGIT_PATHS=(29 30 61 62 93 94 125 126 31 32 63 64 95 96 127 128)
+FBS_PATHS=(25 57 89 121 26 58 90 122 27 59 91 123 28 60 92 124)
+ALL_PATHS=( "${LEGIT_PATHS[@]}" "${FBS_PATHS[@]}" )
+
+usage() {
+    cat <<EOF
+usage:
+    update-attens -h
+        show this help message
+    update-attens <ru> <attenval>
+        set all matrix paths between <ru> and the UEs to <attenval>
+        <ru> can be legit (legitimate cell), fbs (fake base station), or both
+        <attenval> can be an integer in [0..95]
+        actual attenuation is 30+<attenval> dB
+EOF
+}
+
+set_paths() {
+    paths=("$@")
+    echo -n "setting paths for $RU to $ATTEN"...
+    for path in "${paths[@]}"; do
+        "$ATTEN_SCRIPT" "$path" "$ATTEN" > /dev/null
+    done
+    echo "done!"
+}
+
+if [ $# -lt 1 ] || [ "$RU" = "-h" ]; then
+    usage; exit 0
+fi
+
+if [ $# -ne 2 ]; then
+    usage; exit 1
+fi
+
+if ! [[ "$ATTEN" =~ ^[0-9]+$ ]] || [ "$ATTEN" -gt 95 ]; then
+    echo "invalid attenval"; usage; exit 1
+fi
+
+case $RU in
+    legit)
+        set_paths "${LEGIT_PATHS[@]}"
+        ;;
+    fbs)
+        set_paths "${FBS_PATHS[@]}"
+        ;;
+    both)
+        set_paths "${ALL_PATHS[@]}"
+        ;;
+    *)
+        echo "invalid arg"; usage; exit 1
+        ;;
+esac

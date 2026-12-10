@@ -1,0 +1,20 @@
+[Unit]
+Description=Example E2SM-KPM monitor xApp (kpm_mon_xapp.py) on the near-RT RIC
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+# Optional overrides: E2_NODE_ID, KPM_REPORT_STYLE, KPM_METRICS, KPM_UE_IDS
+EnvironmentFile=-/var/tmp/kpimon-xapp.env
+Restart=always
+RestartSec=5
+ExecStart=/local/repository/bin/run-kpimon.sh
+# "docker compose exec" does not pass the stop signal on to the xApp, so
+# end it inside the container; it removes its subscriptions on SIGINT.
+ExecStopPost=/local/repository/bin/run-kpimon.sh stop
+StandardOutput=append:/var/log/kpimon-xapp.log
+StandardError=append:/var/log/kpimon-xapp.log
+
+[Install]
+WantedBy=multi-user.target

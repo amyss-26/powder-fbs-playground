@@ -1,0 +1,18 @@
+[Unit]
+Description=OCUDU gNB
+After=network.target
+
+[Service]
+Type=simple
+Environment=HOME=/root
+# Optional extra arguments (e.g. "-c .../ric.yml" on the network with a
+# RIC); written by bin/deploy-ocudu.sh.
+EnvironmentFile=-/var/tmp/etc/ocudu/gnb.env
+Restart=always
+RestartSec=1
+ExecStart=/var/tmp/ocudu/build/apps/gnb/gnb -c /var/tmp/etc/ocudu/gnb.yml $GNB_EXTRA_ARGS
+StandardOutput=append:/var/log/ocudu-gnb.log
+StandardError=append:/var/log/ocudu-gnb.log
+
+[Install]
+WantedBy=multi-user.target

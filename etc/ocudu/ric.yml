@@ -1,0 +1,15 @@
+# E2 agent settings for the network that has a near-RT RIC. Loaded by the
+# gNB service in addition to gnb.yml (see bin/deploy-ocudu.sh); tokens in
+# percent signs are filled in on the CU/DU node.
+e2:
+  enable_du_e2: true
+  e2sm_kpm_enabled: true
+  e2sm_rc_enabled: true
+  addr: %RIC_ADDR%
+  bind_addr: %GNB_ADDR%
+  port: 36421
+
+# E2SM-KPM measurements are built from the DU (RLC + scheduler) metrics.
+metrics:
+  periodicity:
+    du_report_period: 1000
