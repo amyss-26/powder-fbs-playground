@@ -1,0 +1,15 @@
+#!/bin/bash
+# Switch the UEs to one cell in a single step: close the other cell's RF
+# paths, then open this one's. Attenuators only; the UEs follow on their own.
+#
+# An example stub: a starting point for the kind of thing you might want to
+# do with the two cells, to copy and change.
+UPDATE_ATTENS=${UPDATE_ATTENS:-/local/repository/bin/update-attens}
+
+case $1 in
+    legit) other=fbs ;;
+    fbs)   other=legit ;;
+    *)     echo "usage: clean-switch <legit|fbs>"; exit 1 ;;
+esac
+
+$UPDATE_ATTENS $other 95 > /dev/null && $UPDATE_ATTENS $1 0 > /dev/null

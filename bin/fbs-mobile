@@ -1,0 +1,35 @@
+#!/bin/bash
+# Fade the fake base station in, then vary its attenuation like a small cell
+# driving back and forth past the UEs. Ctrl-C takes it away again.
+#
+# An example stub: a starting point for the kind of thing you might want to
+# do with the fake base station, to copy and change.
+UPDATE_ATTENS=${UPDATE_ATTENS:-/local/repository/bin/update-attens}
+START=95      # fade-in starts here
+FAR=30        # attenuation at the ends of a pass
+NEAR=0        # attenuation at the closest point
+STEP=2        # fade-in step in dB, one per second
+PERIOD=120    # seconds per pass
+EXPONENT=3    # path-loss exponent
+JITTER=1      # random variation, +/- dB
+
+set_fbs() {
+    [ "$1" = "$last" ] && return
+    $UPDATE_ATTENS fbs $1 > /dev/null && echo "fbs $1"
+    last=$1
+}
+trap 'set_fbs 95; exit' INT TERM
+
+for atten in $(seq $START -$STEP $((FAR + 1))); do
+    set_fbs $atten; sleep 1
+done
+
+SECONDS=0
+while :; do
+    set_fbs $(awk -v n=$NEAR -v f=$FAR -v e=$EXPONENT -v p=$PERIOD \
+                  -v j=$JITTER -v t=$SECONDS -v r=$RANDOM 'BEGIN {
+        u = (2 * (t % p) / p - 1) * sqrt(10 ^ ((f - n) / (5 * e)) - 1)
+        a = n + 5 * e * log(1 + u * u) / log(10) + r % (2 * j + 1) - j
+        printf "%d", (a < 0) ? 0 : (a > 95) ? 95 : a + 0.5 }')
+    sleep 1
+done
