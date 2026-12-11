@@ -27,11 +27,20 @@ EOF
 
 set_paths() {
     paths=("$@")
+    rejected=()
     echo -n "setting paths for $RU to $ATTEN"...
     for path in "${paths[@]}"; do
-        "$ATTEN_SCRIPT" "$path" "$ATTEN" > /dev/null
+        resp=$("$ATTEN_SCRIPT" "$path" "$ATTEN" 2>&1)
+        if [ "$resp" != "changing attenuation" ]; then
+            rejected+=("$path")
+        fi
     done
     echo "done!"
+    # The testbed only accepts the attenuator IDs it has on record for the
+    # experiment's RF links; a path it turns down keeps its old attenuation.
+    if [ ${#rejected[@]} -gt 0 ]; then
+        echo "WARNING: not set, the testbed did not accept path(s): ${rejected[*]}"
+    fi
 }
 
 if [ $# -lt 1 ] || [ "$RU" = "-h" ]; then

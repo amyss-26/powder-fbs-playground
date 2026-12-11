@@ -108,7 +108,9 @@ while [ -z "$node" ]; do
 done
 
 echo "$(date '+%F %T') starting $XAPP: E2 node $node, report style $KPM_REPORT_STYLE, metrics $KPM_METRICS"
-docker exec $RUNNER ./$XAPP \
+# Unbuffered, or python holds the indications back in 8 KB chunks when its
+# output is not a terminal and the log lags by half a minute.
+docker exec -e PYTHONUNBUFFERED=1 $RUNNER ./$XAPP \
     --e2_node_id "$node" \
     --kpm_report_style "$KPM_REPORT_STYLE" \
     --metrics "$KPM_METRICS" \

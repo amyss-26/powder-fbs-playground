@@ -56,6 +56,17 @@ sudo cp $CFGDIR/open5gs/* /etc/open5gs/
 # Per-network addresses: NGAP/GTP-U bind address and UE pool.
 sudo sed -i "s/192\.168\.1\.1\b/${CN_ADDR}/g" /etc/open5gs/amf.yaml /etc/open5gs/upf.yaml
 sudo sed -i "s/10\.45\.0\.1\/16/${UE_POOL}.0.1\/16/g" /etc/open5gs/smf.yaml /etc/open5gs/upf.yaml
+# The open5gs package also gives the ogstun device its gateway address and
+# pool route through systemd-networkd, for 10.45.0.0/16; move both to this
+# network's pool, or UE traffic has no route back and the gateway does not
+# answer.
+OGSTUN_NETWORK=/etc/systemd/network/99-open5gs.network
+if [ "$UE_POOL" != "10.45" ]; then
+    sudo sed -i "s/10\.45\.0\./${UE_POOL}.0./g" $OGSTUN_NETWORK
+    sudo networkctl reload
+    sudo networkctl reconfigure ogstun
+    sudo ip addr del 10.45.0.1/16 dev ogstun 2>/dev/null || true
+fi
 
 sudo systemctl restart open5gs-mmed
 sudo systemctl restart open5gs-sgwcd
